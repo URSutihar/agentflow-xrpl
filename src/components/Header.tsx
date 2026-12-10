@@ -30,7 +30,7 @@ const Header: React.FC<HeaderProps> = ({ onWalletConnect }) => {
           </div>
           <div className="brand-text">
             <span className="brand-name">AgentFlow</span>
-            <span className="brand-tech">XRPL</span>
+            <span className="brand-tech">Nugen</span>
           </div>
         </div>
 

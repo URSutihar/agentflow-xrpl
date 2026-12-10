@@ -253,7 +253,7 @@ const BishmithCard: React.FC<BishmithCardProps> = ({ onContactClick }) => {
                 </div>
                 <div className="bishmith-user-text">
                   <div className="bishmith-handle">@bishmit952</div>
-                  <div className="bishmith-status">Creating experiences</div>
+                  <div className="bishmith-status">Data & ML</div>
                 </div>
               </div>
               <a

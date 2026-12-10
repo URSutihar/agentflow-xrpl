@@ -68,7 +68,7 @@ const Team: React.FC = () => {
         </button>
         <div className="team-header-content">
           <h1>Meet Our Team</h1>
-          <p>The passionate minds behind Agentflow XRPL</p>
+          <p>The passionate minds behind AgentFlow Nugen</p>
         </div>
       </div>
 
@@ -80,22 +80,6 @@ const Team: React.FC = () => {
               onContactClick={() => {
                 console.log(`Contact clicked for Utkarsh`);
                 showModal(`Contact feature coming soon for Utkarsh!`, 'Coming Soon', 'info');
-              }}
-            />
-          </div>
-          <div className="team-card-wrapper">
-            <BishmithCard
-              onContactClick={() => {
-                console.log(`Contact clicked for Bishmith`);
-                showModal(`Contact feature coming soon for Bishmith!`, 'Coming Soon', 'info');
-              }}
-            />
-          </div>
-          <div className="team-card-wrapper">
-            <YuvCard
-              onContactClick={() => {
-                console.log(`Contact clicked for Yuv`);
-                showModal(`Contact feature coming soon for Yuv!`, 'Coming Soon', 'info');
               }}
             />
           </div>

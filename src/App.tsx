@@ -6,6 +6,7 @@ import WorkflowBuilder from './pages/WorkflowBuilder';
 import MarketData from './pages/MarketData';
 import Projects from './pages/Projects';
 import Team from './pages/Team';
+import DeployedForm from './pages/DeployedForm';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -28,6 +29,7 @@ const App: React.FC = () => {
             <Route path="/market-data" element={<MarketData />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/team" element={<Team />} />
+            <Route path="/deployed-form/:formId" element={<DeployedForm />} />
           </Routes>
         </div>
       </Router>

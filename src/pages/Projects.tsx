@@ -126,7 +126,7 @@ const Projects: React.FC = () => {
     <div className="projects-page">
       <div className="projects-header">
         <h1>My Projects</h1>
-        <p>Manage your saved XRPL workflows</p>
+        <p>Manage your saved Nugen workflows</p>
         <button 
           className="btn-primary"
           onClick={() => navigate('/workflow-builder')}
@@ -141,7 +141,7 @@ const Projects: React.FC = () => {
           <div className="empty-state">
             <div className="empty-icon">📁</div>
             <h3>No projects yet</h3>
-            <p>Start building your first XRPL workflow to see it here.</p>
+            <p>Start building your first Nugen workflow to see it here.</p>
             <button 
               className="btn-primary"
               onClick={() => navigate('/workflow-builder')}

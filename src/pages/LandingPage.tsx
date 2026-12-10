@@ -70,18 +70,18 @@ const LandingPage: React.FC = () => {
         {/* Hero section - moved to left */}
         <div className="hero-section">
           <div className="hero-title">
-            DEMOCRATIZING THE AUTONOMOUS AI ECONOMY
+            DEMOCRATIZING THE AUTONOMOUS AI SOLUTIONS
           </div>
           <div className="hero-subtitle">
-            The <strong>visual workflow builder</strong> where XRPL automations become <strong>accessible financial services</strong> for everyone
+            The <strong>visual workflow builder</strong> where Nugen automations become <strong>trusted AI services</strong> for everyone
           </div>
           <div className="hero-description">
-            Build autonomous AI agents that deliver impact solutions like microfinancing, crypto lending, and payment solutions for underserved communities. 
-            Our platform makes complex XRPL workflows accessible to anyone—creating <strong>financial inclusion through technology</strong>.
+            Build autonomous AI agents that deliver impact solutions like microfinancing, audit monitoring, and individual agenting across high stake industries . 
+            Our platform makes complex Nugen workflows accessible to anyone—creating <strong>easier AI solutions with reliability</strong>.
           </div>
           <div className="hero-actions">
             <button className="cta-button primary" onClick={() => navigate('/workflow-builder')}>
-              Build Financial Solutions
+              Build AI Solutions
             </button>
             <button className="cta-button secondary" onClick={() => navigate('/projects')}>
               See Impact Examples
@@ -99,7 +99,7 @@ const LandingPage: React.FC = () => {
           >
             <Card>
               <h3>🌍 Financial Inclusion</h3>
-              <p>Deploy microfinance and payment solutions that reach the 1.4 billion unbanked worldwide using XRPL's low-cost infrastructure.</p>
+              <p>Deploy microfinance and payment solutions that reach the 1.4 billion unbanked worldwide using Nugen's low-cost infrastructure.</p>
             </Card>
             <Card>
               <h3>💡 AI-Powered Access</h3>
@@ -107,7 +107,7 @@ const LandingPage: React.FC = () => {
             </Card>
             <Card>
               <h3>⚡ Instant Deployment</h3>
-              <p>Launch financial services in minutes, not months. Our visual builder makes complex XRPL automations accessible to anyone.</p>
+              <p>Launch financial services in minutes, not months. Our visual builder makes complex Nugen automations accessible to anyone.</p>
             </Card>
             <Card>
               <h3>🤝 Community Impact</h3>

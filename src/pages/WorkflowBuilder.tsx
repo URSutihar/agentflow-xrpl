@@ -135,9 +135,6 @@ const WorkflowBuilder: React.FC = () => {
     ];
   };
 
-
-
-  // Keyboard shortcuts for node selection and undo/redo
   // Auto-save functionality
   const autoSave = useCallback(() => {
     if (nodes.length > 0 || edges.length > 0) {
@@ -453,261 +450,58 @@ const WorkflowBuilder: React.FC = () => {
   }, [nodes.length, setNodes]);
 
   // Deploy function to collect all node configurations and send workflow to API
-  const handleDeploy = useCallback(async () => {
-    const workflow: any[] = [];
-
-    // Find and process UI Form nodes
-    const uiFormNodes = nodes.filter(node => node.data.label === 'UI Form');
-    if (uiFormNodes.length > 0) {
-      const allFormFields: string[] = [];
-      uiFormNodes.forEach(node => {
-        const fields = getFormFields(node);
-        const validFields = fields
-          .filter((field: any) => field.label && field.label.trim() !== '')
-          .map((field: any) => field.label.trim().toLowerCase().replace(/\s+/g, '_'));
-        allFormFields.push(...validFields);
-      });
-
-      if (allFormFields.length > 0) {
-        workflow.push({
-          type: "ui_form",
-          config: {
-            fields: allFormFields
-          },
-          next: "did_verification"
-        });
+  const [deployedFormUrl, setDeployedFormUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const handleDeploy = useCallback(() => {
+    // Only process Application Form nodes
+    const appFormNodes = nodes.filter(node => node.data.label === 'Application Form');
+    if (appFormNodes.length > 0) {
+      const node = appFormNodes[0];
+      let fields = (node.data.formFields || [])
+        .filter((field: any) => field.label && field.label.trim() !== '')
+        .map((field: any) => field.label.trim());
+      const documentFields = (node.data.documentFields || [])
+        .filter((field: any) => field.label && field.label.trim() !== '')
+        .map((field: any) => field.label.trim());
+      // If no fields, add a default field
+      if (fields.length === 0) {
+        fields = ['Name'];
       }
-    }
-
-    // Find and process Identity Verification nodes
-    const didNodes = nodes.filter(node => node.data.label === 'Identity Verification (DID)');
-    if (didNodes.length > 0) {
-      const didNode = didNodes[0]; // Take first one
-      workflow.push({
-        type: "did_verification",
-        config: {
-          provider: "XRPL",
-          required_claims: ["wallet_ownership"],
-          xrpl_network: didNode.data.networkOption?.toLowerCase() || "testnet",
-          verification_method: "xrpl_did"
-        },
-        next: "escrow_accounts"
-      });
-    }
-
-    // Find and process Escrow Account nodes
-    const escrowNodes = nodes.filter(node => node.data.label === 'Escrow Account');
-    if (escrowNodes.length > 0) {
-      const escrowNode = escrowNodes[0]; // Take first one
-      workflow.push({
-        type: "escrow_accounts",
-        config: {
-          provider: "XRPL",
-          auto_release: false,
-          approval_required: true,
-          release_condition: "email_verification",
-          wallet_address: escrowNode.data.walletAddress || "",
-          email_address: escrowNode.data.emailAddress || "",
-          wallet_secret: escrowNode.data.walletSecret || "",
-          currency_option: escrowNode.data.currencyOption || "XRP"
-        },
-        next: "summarization"
-      });
-    }
-
-    // Find and process Transaction Monitoring nodes (maps to summarization)
-    const transactionNodes = nodes.filter(node => node.data.label === 'Transaction Monitoring');
-    if (transactionNodes.length > 0) {
-      const transactionNode = transactionNodes[0]; // Take first one
-      const llmProviderMap: { [key: string]: string } = {
-        'Gemini': 'gemini',
-        'GPT': 'openai',
-        'Perplexity': 'perplexity'
-      };
-      
-      workflow.push({
-        type: "summarization",
-        config: {
-          generate_report: true,
-          metrics_string: transactionNode.data.transactionMetric || "",
-          llm_provider: llmProviderMap[transactionNode.data.llmProvider] || "openai",
-          web_search: transactionNode.data.webSearch === 'Enable' || transactionNode.data.webSearch === undefined
-        },
-        next: "END"
-      });
-    }
-
-    // Validate workflow
-    if (workflow.length === 0) {
-              showModal('No configured nodes found. Please add and configure nodes (UI Form, Identity Verification, Escrow Account, Transaction Monitoring) to deploy.', 'Deployment Error', 'warning');
-      return;
-    }
-
-    try {
-      // Enhanced debug statements for deployment
-      const endpoint = 'http://localhost:8000/workflow/setup';
-      const method = 'POST';
-      const headers = {
-        'Content-Type': 'application/json',
-      };
-      
-      // Wrap workflow array in sequence object as expected by backend
-      const payload = {
-        sequence: workflow
-      };
-      
-      console.log('🚀 DEPLOY BUTTON CLICKED - Starting deployment process...');
-      console.log('📍 Endpoint:', endpoint);
-      console.log('🔧 Method:', method);
-      console.log('📋 Headers:', headers);
-      console.log('📦 Payload (complete):', JSON.stringify(payload, null, 2));
-      console.log('📦 Workflow array:', JSON.stringify(workflow, null, 2));
-      console.log('📊 Workflow summary:', {
-        totalNodes: workflow.length,
-        nodeTypes: workflow.map(node => node.type),
-        hasUIForm: workflow.some(node => node.type === 'ui_form'),
-        hasIdentityVerification: workflow.some(node => node.type === 'did_verification'),
-        hasEscrowAccount: workflow.some(node => node.type === 'escrow_accounts'),
-        hasTransactionMonitoring: workflow.some(node => node.type === 'summarization')
-      });
-      
-      console.log('Sending workflow deployment request with sequence wrapper...');
-      
-      const response = await fetch(endpoint, {
-        method,
-        headers,
-        body: JSON.stringify(payload)
-      });
-
-      console.log('📡 Response received:', {
-        status: response.status,
-        statusText: response.statusText,
-        ok: response.ok,
-        headers: Object.fromEntries(response.headers.entries())
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        console.log('✅ Workflow deployment successful:', result);
-        
-        // Extract redirect URL from response
-        const redirectUrl = result.redirect_url;
-        const workflowDetails = result.workflow_details || {};
-        
-        console.log('🔗 Redirect URL:', redirectUrl);
-        console.log('📋 Workflow Details:', workflowDetails);
-        
-        // Create success message with clickable redirect URL
-        let successMessage = `Workflow deployed successfully!\n\nDeployed ${workflow.length} node(s):\n${workflow.map((node, index) => `${index + 1}. ${node.type}`).join('\n')}`;
-        
-        if (redirectUrl) {
-          successMessage += `\n\n🚀 Your application is ready!\nClick the link below to open it:\n\n${redirectUrl}`;
-        }
-        
-        if (workflowDetails.total_steps) {
-          successMessage += `\n\nWorkflow Details:\n• Total Steps: ${workflowDetails.total_steps}\n• Current Step: ${workflowDetails.current_step || 'Starting'}`;
-        }
-        
-        showModal(
-          <div style={{ textAlign: 'left' }}>
-            <p style={{ marginBottom: '16px', color: '#10b981', fontWeight: '600' }}>
-              ✅ Workflow deployed successfully!
-            </p>
-            <div style={{ marginBottom: '16px' }}>
-              <strong>Deployed {workflow.length} node(s):</strong>
-              <ul style={{ marginLeft: '20px', marginTop: '8px' }}>
-                {workflow.map((node, index) => (
-                  <li key={index} style={{ marginBottom: '4px' }}>
-                    {index + 1}. {node.type}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            
-            {redirectUrl && (
-              <div style={{ 
-                marginBottom: '16px', 
-                padding: '12px', 
-                background: 'rgba(16, 185, 129, 0.1)', 
-                border: '1px solid rgba(16, 185, 129, 0.3)', 
-                borderRadius: '8px' 
-              }}>
-                <p style={{ marginBottom: '8px', fontWeight: '600', color: '#10b981' }}>
-                  🚀 Your application is ready!
-                </p>
-                <p style={{ marginBottom: '8px', fontSize: '14px', color: 'var(--text-secondary)' }}>
-                  Click the link below to open your deployed workflow:
-                </p>
-                <button
-                  onClick={() => {
-                    console.log('🔗 Opening redirect URL:', redirectUrl);
-                    window.open(redirectUrl, '_blank', 'noopener,noreferrer');
-                  }}
-                  style={{
-                    background: '#10b981',
-                    color: 'white',
-                    border: 'none',
-                    padding: '8px 16px',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    textDecoration: 'none',
-                    display: 'inline-block',
-                    transition: 'all 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#059669';
-                    e.currentTarget.style.transform = 'translateY(-1px)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = '#10b981';
-                    e.currentTarget.style.transform = 'translateY(0)';
-                  }}
-                >
-                  🌐 Open Application
-                </button>
-                <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
-                  {redirectUrl}
-                </div>
-              </div>
-            )}
-            
-            {workflowDetails.total_steps && (
-              <div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-                <strong>Workflow Details:</strong>
-                <ul style={{ marginLeft: '20px', marginTop: '4px' }}>
-                  <li>Total Steps: {workflowDetails.total_steps}</li>
-                  <li>Current Step: {workflowDetails.current_step || 'Starting'}</li>
-                  {workflowDetails.step_types && (
-                    <li>Step Types: {workflowDetails.step_types.join(', ')}</li>
-                  )}
-                </ul>
-              </div>
-            )}
-          </div>,
-          'Deployment Successful', 
-          'success'
-        );
-      } else {
-        const errorText = await response.text();
-        console.error('❌ Workflow deployment failed:', {
-          status: response.status,
-          statusText: response.statusText,
-          errorText: errorText
-        });
-                  showModal(`Deployment failed: ${response.status} ${response.statusText}\n${errorText}`, 'Deployment Failed', 'error');
+      // Generate a unique form page URL (e.g., /deployed-form/:id)
+      const formId = `form_${Date.now()}`;
+      // Save the latest config from sessionStorage if available
+      let config = { fields, documentFields };
+      const sessionConfig = sessionStorage.getItem('currentAppFormConfig');
+      if (sessionConfig) {
+        try {
+          config = JSON.parse(sessionConfig);
+        } catch {}
       }
-    } catch (error) {
-      console.error('💥 Error during workflow deployment:', error);
-      console.error('🔍 Error details:', {
-        name: error instanceof Error ? error.name : 'Unknown',
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined
-      });
-              showModal(`Deployment error: ${error instanceof Error ? error.message : 'Unknown error'}`, 'Deployment Error', 'error');
+      localStorage.setItem(`deployedForm_${formId}`, JSON.stringify(config));
+      const url = `${window.location.origin}/deployed-form/${formId}`;
+      setDeployedFormUrl(url);
+      setCopied(false);
+      // Add copy button with animation and feedback below input
+      showModal(
+        <div style={{textAlign:'center'}}>
+          <div style={{fontWeight:'bold',marginBottom:8}}>Deployment Stage 1 - Initiated</div>
+          <div style={{marginBottom:4}}>Form URL:</div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <input style={{width:'100%',padding:'6px',fontSize:'0.95rem'}} value={url} readOnly id="deploy-url-input" onClick={e => { (e.target as HTMLInputElement).select(); navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1200); }} />
+            <button
+              style={{padding:'6px 12px',background: copied ? '#10b981' : '#6366f1',color:'#fff',border:'none',borderRadius:4,fontWeight:600,cursor:'pointer',transition:'background 0.2s'}}
+              onClick={() => {navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1200);}}
+            >{copied ? 'Copied!' : 'Copy'}</button>
+          </div>
+          {copied && <div style={{marginTop:8,color:'#10b981',fontWeight:600,transition:'opacity 0.2s'}}>Copied!</div>}
+        </div>,
+        'Deployment',
+        'info'
+      );
+    } else {
+      showModal('No configured Application Form node found. Please add and configure an Application Form node to deploy.', 'Deployment Error', 'warning');
     }
-  }, [nodes, getFormFields]);
+  }, [nodes, showModal, copied]);
 
   const handleSaveWorkflow = () => {
     if (nodes.length === 0) {
@@ -950,6 +744,20 @@ const WorkflowBuilder: React.FC = () => {
     },
   ];
 
+  // Save Application Form node config to sessionStorage whenever it changes
+  useEffect(() => {
+    const appFormNode = nodes.find(node => node.data.label === 'Application Form');
+    if (appFormNode) {
+      const fields = (appFormNode.data.formFields || [])
+        .filter((field: any) => field.label && field.label.trim() !== '')
+        .map((field: any) => field.label.trim());
+      const documentFields = (appFormNode.data.documentFields || [])
+        .filter((field: any) => field.label && field.label.trim() !== '')
+        .map((field: any) => field.label.trim());
+      sessionStorage.setItem('currentAppFormConfig', JSON.stringify({ fields, documentFields }));
+    }
+  }, [nodes]);
+
   return (
     <div className="workflow-builder">
       {/* Header */}
@@ -963,8 +771,8 @@ const WorkflowBuilder: React.FC = () => {
         </button>
 
         <div className="workflow-title">
-          <h1>Agentflow XRPL - Builder</h1>
-          <p>Build powerful XRPL automations with visual workflows</p>
+          <h1>AgentFlow Nugen - Builder</h1>
+          <p>Build powerful Nugen automations with visual workflows</p>
           {hasAutoSave && lastAutoSave && (
             <div className="auto-save-indicator">
               <span className="auto-save-dot"></span>
@@ -1120,8 +928,8 @@ const WorkflowBuilder: React.FC = () => {
               </div>
             </div>
 
-            {/* UI Form Configuration - Only show for UI Form nodes */}
-            {selectedNode.data.label === 'UI Form' && (
+            {/* UI Form Configuration - Only show for UI Form or Application Form nodes */}
+            {(selectedNode.data.label === 'UI Form' || selectedNode.data.label === 'Application Form') && (
               <div className="config-section">
                 <h4>Form Fields</h4>
                 <div className="form-fields-config">
@@ -1204,6 +1012,76 @@ const WorkflowBuilder: React.FC = () => {
                   >
                     + Add Field ({getFormFields(selectedNode).length}/10)
                   </button>
+                  {/* Add Document Field Button */}
+                  <button
+                    className="add-field-btn"
+                    style={{ marginTop: 8, background: '#6366f1' }}
+                    onClick={() => {
+                      const currentDocs = selectedNode.data.documentFields || [];
+                      if (currentDocs.length >= 2) return;
+                      const newDocField = { label: '' };
+                      const newDocs = [...currentDocs, newDocField];
+                      const updatedData = { ...selectedNode.data, documentFields: newDocs };
+                      setNodes((nds) =>
+                        nds.map((node) =>
+                          node.id === selectedNode.id
+                            ? { ...node, data: updatedData }
+                            : node
+                        )
+                      );
+                      setSelectedNode({ ...selectedNode, data: updatedData });
+                    }}
+                    disabled={(selectedNode.data.documentFields || []).length >= 2}
+                  >
+                    + Add Document Field ({(selectedNode.data.documentFields || []).length}/2)
+                  </button>
+                  {/* Render Document Fields */}
+                  {(selectedNode.data.documentFields || []).map((field: any, index: number) => (
+                    <div key={index} className="field-item">
+                      <div className="property-group">
+                        <label>Document Field {index + 1}:</label>
+                        <div className="field-input-group">
+                          <input
+                            type="text"
+                            placeholder="Enter document field label"
+                            value={field.label || ''}
+                            onChange={(e) => {
+                              const currentDocs = selectedNode.data.documentFields || [];
+                              const newDocs = [...currentDocs];
+                              newDocs[index] = { ...newDocs[index], label: e.target.value };
+                              const updatedData = { ...selectedNode.data, documentFields: newDocs };
+                              setNodes((nds) =>
+                                nds.map((node) =>
+                                  node.id === selectedNode.id
+                                    ? { ...node, data: updatedData }
+                                    : node
+                                )
+                              );
+                              setSelectedNode({ ...selectedNode, data: updatedData });
+                            }}
+                          />
+                          <button
+                            className="delete-field-btn"
+                            onClick={() => {
+                              const currentDocs = selectedNode.data.documentFields || [];
+                              const newDocs = currentDocs.filter((_: any, i: number) => i !== index);
+                              const updatedData = { ...selectedNode.data, documentFields: newDocs };
+                              setNodes((nds) =>
+                                nds.map((node) =>
+                                  node.id === selectedNode.id
+                                    ? { ...node, data: updatedData }
+                                    : node
+                                )
+                              );
+                              setSelectedNode({ ...selectedNode, data: updatedData });
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -1460,6 +1338,7 @@ const WorkflowBuilder: React.FC = () => {
                       <option value="Gemini">Gemini</option>
                       <option value="GPT">GPT</option>
                       <option value="Perplexity">Perplexity</option>
+                      <option value="nugen-corpfinance">Nugen Corp Finance</option>
                     </select>
                   </div>
 
